@@ -1,4 +1,4 @@
-name: Build Microservices CI
+name: CI/CD Microservices Pipeline
 
 on:
   push:
@@ -47,3 +47,45 @@ jobs:
       - name: Build
         working-directory: ${{ matrix.service }}
         run: mvn clean package
+
+  docker-compose-test:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build JARs for Docker
+        run: |
+          mvn -B -f Eureka-Service/pom.xml clean package -DskipTests
+          mvn -B -f Gateway-Service/pom.xml clean package -DskipTests
+          mvn -B -f Caculatrice-Service/pom.xml clean package -DskipTests
+          mvn -B -f CalculStatistique-Service/pom.xml clean package -DskipTests
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start containers
+        run: docker compose up -d
+
+      - name: Wait containers
+        run: sleep 60
+
+      - name: Display running containers
+        run: docker ps
+
+      - name: Show logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down
