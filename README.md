@@ -40,10 +40,24 @@ Un fichier Dockerfile a été ajouté dans chacun des quatre microservices afin 
 <img width="789" height="232" alt="image" src="https://github.com/user-attachments/assets/29e4b9e3-97bb-4852-9aa8-486cc35032cb" />
 <img width="940" height="53" alt="image" src="https://github.com/user-attachments/assets/56e0312e-6aea-44f9-8043-a712efef6dfb" />
 <img width="940" height="184" alt="image" src="https://github.com/user-attachments/assets/b86aea0f-c8f8-4b4d-b9d0-4432a3b3f745" />
-## Orchestration et ajustements réseau dans Docker Compose
-Pour éviter de lancer et de relier manuellement cinq conteneurs séparés, un fichier unique docker-compose.yml a été créé à la racine afin de démarrer MySQL et les quatre microservices sur un même réseau privé. 
 
-Lors de cette mise en place, deux ajustements ont été apportés à la configuration des conteneurs. D’une part, comme la configuration initiale de la passerelle Gateway ne définissait pas explicitement l’adresse du serveur Eureka, elle cherchait encore à se connecter sur son adresse locale à l’intérieur du conteneur ; l’adresse du conteneur Eureka lui a donc été transmise via une option Java au démarrage. D’autre part, une politique de redémarrage automatique en cas d’échec a été ajoutée au service Calculatrice, car Docker lance les conteneurs en parallèle et MySQL a besoin de quelques secondes supplémentaires pour initialiser la base calculdb1 au premier démarrage. Une fois ces deux ajustements appliqués, tous les services se sont enregistrés comme actifs et les requêtes ont répondu normalement.
+## Orchestration et ajustements réseau dans Docker Compose
+Pour éviter de lancer et de relier manuellement cinq conteneurs séparés, un fichier unique docker-compose.yml a été créé à la racine afin de démarrer MySQL et les quatre microservices sur un même réseau privé.
+
+Lors de cette mise en place, deux ajustements ont été apportés à la configuration des conteneurs. D'une part, comme la configuration initiale de la passerelle Gateway ne définissait pas explicitement l'adresse du serveur Eureka, elle cherchait encore à se connecter sur son adresse locale à l'intérieur du conteneur ; l'adresse du conteneur Eureka lui a donc été transmise via une option Java au démarrage. D'autre part, une politique de redémarrage automatique en cas d'échec a été ajoutée au service Calculatrice, car Docker lance les conteneurs en parallèle et MySQL a besoin de quelques secondes supplémentaires pour initialiser la base calculdb1 au premier démarrage. Une fois ces deux ajustements appliqués, tous les services se sont enregistrés comme actifs et les requêtes ont répondu normalement.
+
+<img width="940" height="35" alt="image" src="https://github.com/user-attachments/assets/508c0efc-288e-435f-a196-4b4db853cb55" />
+<img width="940" height="200" alt="image" src="https://github.com/user-attachments/assets/4762c199-28fe-44f7-80b6-a4e895dcabc1" />
+<img width="717" height="770" alt="image" src="https://github.com/user-attachments/assets/0d5dcf3c-4959-4dde-9ef7-bda544afb986" />
+# 5. Extension du Pipeline CI/CD avec Docker Compose
+Après avoir validé l’orchestration en local, le workflow GitHub Actions a été enrichi par une seconde étape dédiée au test complet de l’environnement conteneurisé. Comme les fichiers .jar générés localement sont ignorés par Git, ce nouveau job s’exécute uniquement lorsque la compilation Maven réussit : il reconstruit les fichiers exécutables, crée les images Docker, démarre l’ensemble des cinq conteneurs avec Docker Compose, attend leur initialisation pour inspecter leur état et leurs journaux d’exécution, puis arrête proprement l’environnement.
+
+<img width="940" height="184" alt="image" src="https://github.com/user-attachments/assets/13cbe98c-6ffa-44ee-8703-2990a38343fe" />
+<img width="882" height="114" alt="image" src="https://github.com/user-attachments/assets/68e782ea-cf8d-4faa-bd83-946c819dcc00" />
+<img width="940" height="259" alt="image" src="https://github.com/user-attachments/assets/b23779c3-5184-47b4-b184-02f11d19ddc2" />
+
+
+
 
 
 
