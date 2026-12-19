@@ -49,12 +49,57 @@ Lors de cette mise en place, deux ajustements ont été apportés à la configur
 <img width="940" height="35" alt="image" src="https://github.com/user-attachments/assets/508c0efc-288e-435f-a196-4b4db853cb55" />
 <img width="940" height="200" alt="image" src="https://github.com/user-attachments/assets/4762c199-28fe-44f7-80b6-a4e895dcabc1" />
 <img width="717" height="770" alt="image" src="https://github.com/user-attachments/assets/0d5dcf3c-4959-4dde-9ef7-bda544afb986" />
+
 # 5. Extension du Pipeline CI/CD avec Docker Compose
 Après avoir validé l’orchestration en local, le workflow GitHub Actions a été enrichi par une seconde étape dédiée au test complet de l’environnement conteneurisé. Comme les fichiers .jar générés localement sont ignorés par Git, ce nouveau job s’exécute uniquement lorsque la compilation Maven réussit : il reconstruit les fichiers exécutables, crée les images Docker, démarre l’ensemble des cinq conteneurs avec Docker Compose, attend leur initialisation pour inspecter leur état et leurs journaux d’exécution, puis arrête proprement l’environnement.
 
 <img width="940" height="184" alt="image" src="https://github.com/user-attachments/assets/13cbe98c-6ffa-44ee-8703-2990a38343fe" />
 <img width="882" height="114" alt="image" src="https://github.com/user-attachments/assets/68e782ea-cf8d-4faa-bd83-946c819dcc00" />
 <img width="940" height="259" alt="image" src="https://github.com/user-attachments/assets/b23779c3-5184-47b4-b184-02f11d19ddc2" />
+
+# 6. Monitoring avec Actuator, Prometheus et Grafana
+## Ajout des dépendances et exposition des métriques
+En environnement DevOps, il est essentiel de pouvoir surveiller les applications après leur déploiement. Pour cela, les dépendances Actuator et Prometheus ont été ajoutées aux services Calculatrice et CalculStatistique, puis leurs points d’accès de santé et de métriques ont été activés dans les fichiers de propriétés afin de rendre disponibles en temps réel les données techniques sur l’état des services et l’utilisation de la machine virtuelle Java.
+<img width="940" height="84" alt="image" src="https://github.com/user-attachments/assets/7c168c4b-9698-4427-be09-ce5b90887e30" />
+<img width="940" height="57" alt="image" src="https://github.com/user-attachments/assets/16e38206-4b69-4b90-914d-ba63084e9a42" />
+
+## Collecte des métriques avec Prometheus
+Les deux microservices modifiés ont été reconstruits et redémarrés avec Docker Compose afin de prendre en compte ces nouveaux endpoints.
+<img width="940" height="77" alt="image" src="https://github.com/user-attachments/assets/b368b13d-4c8e-434d-8642-74c007f28559" />
+ Un fichier de configuration prometheus.yml a ensuite été créé pour demander à Prometheus de collecter les métriques toutes les 15 secondes via l’adresse de la machine hôte, puis un conteneur Prometheus a été lancé sur le port 9091, confirmant que toutes les cibles surveillées étaient bien actives.
+ <img width="940" height="37" alt="image" src="https://github.com/user-attachments/assets/09e4a0cc-c2e2-44af-bdec-8052fe97c33e" />
+ <img width="940" height="447" alt="image" src="https://github.com/user-attachments/assets/d8b2e291-0706-4c98-a5f1-4af3e34d685f" />
+
+## Visualisation en temps réel avec Grafana
+Pour transformer les données collectées par Prometheus en graphiques facilement interprétables, un conteneur Grafana a été lancé sur le port 3000 et relié à Prometheus en tant que source de données.
+<img width="940" height="33" alt="image" src="https://github.com/user-attachments/assets/58999fa8-00cf-4a9b-a3dd-4c010d470ab7" />
+<img width="940" height="492" alt="image" src="https://github.com/user-attachments/assets/683ee764-77aa-4c19-8b63-8fa05c3b01d7" />
+<img width="940" height="354" alt="image" src="https://github.com/user-attachments/assets/57410340-0c31-4244-9c16-40610678076c" />
+Un tableau de bord personnalisé a ensuite été créé avec trois panneaux permettant de suivre en direct la disponibilité des microservices, la consommation mémoire de la JVM et le nombre de threads actifs.
+<img width="853" height="320" alt="image" src="https://github.com/user-attachments/assets/6b0cd98a-3c1e-486c-819e-af55e515e4b6" />
+<img width="940" height="467" alt="image" src="https://github.com/user-attachments/assets/47b64f79-ef9b-4835-bfc4-abe9c8ec931e" />
+<img width="940" height="472" alt="image" src="https://github.com/user-attachments/assets/7bf15bdc-0827-42ca-9efb-b4607c3cca12" />
+
+## Validation du monitoring dans le pipeline CI/CD
+Une fois les métriques validées dans Prometheus et Grafana, les fichiers modifiés pour la supervision (`pom.xml`, `application.properties` et `prometheus.yml`) ont été enregistrés et envoyés sur GitHub. Ce nouvel envoi a automatiquement déclenché une troisième exécution complète du pipeline CI/CD sur GitHub Actions, confirmant que l’ensemble des microservices continue de compiler, passer les tests et démarrer correctement dans Docker avec la supervision activée.
+<img width="940" height="126" alt="image" src="https://github.com/user-attachments/assets/d4089224-f731-4074-9bfe-e2f47034ebbf" />
+<img width="940" height="314" alt="image" src="https://github.com/user-attachments/assets/a64b2ed2-b1b7-4630-b1bc-b3e01450eeb0" />
+
+# 7. Publication finale sur Docker Hub
+Jusqu’à cette étape, les quatre images Docker n’existaient que localement sur notre ordinateur, ce qui empêchait de les lancer depuis une autre machine. Pour les rendre accessibles en ligne, nous avons utilisé Docker Hub, qui fonctionne comme GitHub mais pour stocker et partager des images Docker prêtes à être exécutées.
+
+Après s’être connecté au compte Docker Hub, chaque image locale a été renommée avec `docker tag` afin d’y ajouter le nom du compte devant le nom de l’image, ce qui permet à Docker de savoir sur quel compte l’envoyer.
+<img width="940" height="169" alt="image" src="https://github.com/user-attachments/assets/db9ba224-29c3-4f0e-8a5e-1a64cc974aaf" />
+<img width="940" height="25" alt="image" src="https://github.com/user-attachments/assets/68cb6733-87fe-4ff2-8272-bc87808f93dc" />
+Enfin, la commande `docker push` a permis d’envoyer les quatre images sur Docker Hub. Grâce à cette dernière étape, n’importe quel autre ordinateur ou serveur peut désormais télécharger et démarrer directement les microservices depuis Internet sans avoir besoin d’installer Maven ni de recompiler le code Java.
+<img width="940" height="36" alt="image" src="https://github.com/user-attachments/assets/40241240-ae1a-4dd9-b494-143f4c2ebb6b" />
+<img width="940" height="428" alt="image" src="https://github.com/user-attachments/assets/02ece066-0e84-409a-bb9a-5d9445104f38" />
+
+
+
+
+
+
 
 
 
